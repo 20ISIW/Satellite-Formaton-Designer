@@ -237,7 +237,7 @@ def simulate_single_rk4_damped(Lf, tau, c_damp, kp, kd, t_max, e0_followers, v0_
         v_del_last = v_hist[K_delay_half + 2 * num_steps - K_delay_half]
         u_out[-1] = -(kp * (e_del_last @ Lf_T) + kd * (v_del_last @ Lf_T))
         Ju_per_sat = _trapezoid(u_out**2, t_out, axis=0)
-        J_u_raw = float(np.mean(Ju_per_sat))
+        J_u_raw = float(np.sum(Ju_per_sat))
         R_peak, worst_edge = compute_peak_ratio(e_out, Lf)
     else:
         Ju_per_sat = np.full(N, np.nan)
@@ -318,7 +318,7 @@ def evaluate_grid_dimless_damped_rk4(Lf, kp_vec, kd_vec, tau, c_damp, t_max, e_0
 
         u_sq_0 = np.sum(u_0**2, axis=1)
         u_sq_1 = np.sum(u_1**2, axis=1)
-        J_tilde_effort += (0.5 * (u_sq_0 + u_sq_1) * dt_tilde) / N
+        J_tilde_effort += 0.5 * (u_sq_0 + u_sq_1) * dt_tilde
 
         e_hist[idx + 1], v_hist[idx + 1] = e_mid, v_mid
         e_hist[idx + 2], v_hist[idx + 2] = e_next, v_next
@@ -457,7 +457,7 @@ class SatelliteFormationSimulatorApp:
 
     def __init__(self, root):
         self.root = root
-        self.root.title("Satellite Formation Time-Delayed PD Control & String Stability Analyzer")
+        self.root.title("Satellite Formation Designer Tool")
         self.root.geometry("1460x920")
 
         # Model state
@@ -515,7 +515,7 @@ class SatelliteFormationSimulatorApp:
 
         ttk.Label(row1, text="Simulation parameters:", font=("Segoe UI", 11, "bold")).pack(side=tk.LEFT, padx=(0, 10))
 
-        ttk.Label(row1, text="Linear damping (c):").pack(side=tk.LEFT, padx=(0, 3))
+        ttk.Label(row1, text="Viscous damping (C):").pack(side=tk.LEFT, padx=(0, 3))
         self.c_var = tk.DoubleVar(value=self.c_damp)
         c_spin = ttk.Entry(row1, textvariable=self.c_var, width=8,validate="key", validatecommand=vcmd_nonneg)
         c_spin.pack(side=tk.LEFT)
@@ -623,6 +623,7 @@ class SatelliteFormationSimulatorApp:
         self.kd_var = tk.StringVar(value=f"{self.kd1:g}")
 
         kp_lbl_frame = ttk.Frame(row3)
+        kp_lbl_frame.pack(side=tk.LEFT, padx=(0, 3))
         ttk.Label(kp_lbl_frame, text="Proportional gain (K").pack(side=tk.LEFT)
         ttk.Label(kp_lbl_frame, text="p", font=("Segoe UI", 7)).pack(side=tk.LEFT, pady=(4, 0))
         ttk.Label(kp_lbl_frame, text="):").pack(side=tk.LEFT)
@@ -739,10 +740,10 @@ class SatelliteFormationSimulatorApp:
 
         self._sync_gain_entries()
         if self.active_sim == 1:
-            g_msg = f"Type K{_sub('p')}, Kd (press Enter) or left-click on any stability/heatmap plot to place the red marker."
+            g_msg = f"Type the exact values (press Enter) or left-click on any stability/heatmap plot to place the red marker."
             self.gain_info_lbl.config(text=g_msg, fg=self.COL_SIM1)
         else:
-            g_msg = f"Type K{_sub('p')}, Kd (press Enter) or left-click on any stability/heatmap plot to place the blue marker."
+            g_msg = f"Type the exact values (press Enter) or left-click on any stability/heatmap plot to place the blue marker."
             self.gain_info_lbl.config(text=g_msg, fg=self.COL_SIM2)
 
     def _sync_selected_node_ui(self):
@@ -1151,7 +1152,7 @@ class SatelliteFormationSimulatorApp:
                 self.ax_stab.plot(kp_seg, kd_seg, color=col, lw=2.0, label=lbl)
                 self.ax_stab.fill(kp_poly, kd_poly, color=col, alpha=0.16)
 
-        self.ax_stab.axvline(0.0, color="purple", lw=1.8, label=r"RRB ($K_\mathrm{p}=0$)")
+        self.ax_stab.axvline(0.0, color="purple", lw=1.3, label=r"RRB ($K_\mathrm{p}=0$)")
         self.ax_stab.axhline(0.0, color="gray", lw=0.9, ls=":")
         self.ax_stab.plot(
             self.kp1, self.kd1, "o", ms=8, color="#d62728", mec="black",
@@ -1296,7 +1297,7 @@ class SatelliteFormationSimulatorApp:
                     self.cb2.ax.tick_params(labelsize=8.5)
                     self.ax_heat2.set_xlim(*xlim_h)
                     self.ax_heat2.set_ylim(*ylim_h)
-                    self.ax_heat2.set_title(r"String Stability $R_{\mathrm{peak}}$ (All Edges)", fontsize=10.5, fontweight="bold")
+                    self.ax_heat2.set_title(r"String Stability $R_{\mathrm{peak}}$", fontsize=10.5, fontweight="bold")
                     self.ax_heat2.set_xlabel(r"$K_\mathrm{p}$ [$\mathrm{s}^{-2}$]", fontsize=10)
                     self.ax_heat2.set_ylabel(r"$K_\mathrm{d}$ [$\mathrm{s}^{-1}$]", fontsize=10)
                     self.ax_heat2.grid(True, ls=":", alpha=0.55)
